@@ -52,7 +52,7 @@ var Data = { c: {}, f: {}, epoch: 0, antre: null, SEGAR: 30000,
         .then(function (hs) { pk.forEach(function (j, i) { var r = hs[i] || {}; if (r.ok) j.ok(r.data); else { if (r.error && r.error.code === 'AUTH_REQUIRED') keluar(r.error.message); j.gagal(new Error((r.error || {}).message || 'Gagal.')); } }); }, function (er) { pk.forEach(function (j) { j.gagal(er); }); }); })(pk); } },
   setelahTulis: function (minta, hasil) { var S = this; this.epoch++; Object.keys(this.c).forEach(function (k) { S.c[k].basi = S.c[k].tulis = true; });
     (hasil || []).forEach(function (r, i) { var q = minta && minta[i]; if (r && r.ok && q) S.c[S.k(q[0], q[1])] = { d: r.data, t: Date.now(), h: hash(r.data) }; }); },
-  prefetch: function (ds) { var S = this; (window.requestIdleCallback || setTimeout)(function () { ds.forEach(function (x) { var k = S.k(x[0], x[1]); if (!S.c[k] && !S.f[k]) S.net(x[0], x[1] || {}, k, true); }); }, 900); }
+  prefetch: function (ds) { var S = this, fn = function () { ds.forEach(function (x) { var k = S.k(x[0], x[1]); if (!S.c[k] && !S.f[k]) S.net(x[0], x[1] || {}, k, true); }); }; if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: 900 }); else setTimeout(fn, 900); }
 };
 function Q(a, p, o) { return Data.ambil(a, p, o); }
 function T(a, p, o) { return panggil(a, p, o); }
@@ -359,7 +359,7 @@ var HST = {}, Router = { seq: 0, id: '', ctx: null,
     $('#judul').textContent = LABEL[id] || id; document.title = (LABEL[id] || id) + ' · GA Hub'; Shell.aktif(id);
     if (!hal) { el.innerHTML = '<div class="kartu hal"><b>' + H(LABEL[id] || id) + '</b><p>Modul ini dikerjakan pada fase berikutnya sesuai PRD §8.2.</p></div>'; return; }
     var ctx = this.ctx = { hst: HST[id] = HST[id] || {}, basi: function () { return seq !== Router.seq; } }, sk = setTimeout(function () { if (!ctx.basi()) el.innerHTML = '<div class="sk"></div>'; }, 90);
-    Promise.all(hal.muat({}).map(function (x) { return Q(x[0], x[1]); })).then(function (h) { clearTimeout(sk); if (ctx.basi()) return; var n = document.createElement('div'); n.className = 'hal'; hal.render(n, h[0], ctx, h); el.replaceChildren(n); $('#isi').classList.remove('mem'); }, function (er) { clearTimeout(sk); if (!ctx.basi()) el.innerHTML = '<div class="kartu"><p class="err">' + H(er.message) + '</p><button class="btn" onclick="location.reload()">Coba lagi</button></div>'; }); },
+    Promise.all(hal.muat({}).map(function (x) { return Q(x[0], x[1]); })).then(function (h) { clearTimeout(sk); if (ctx.basi()) return; var n = document.createElement('div'); n.className = 'hal'; el.replaceChildren(n); hal.render(n, h[0], ctx, h); $('#isi').classList.remove('mem'); }).catch(function (er) { clearTimeout(sk); if (!ctx.basi()) el.innerHTML = '<div class="kartu"><p class="err">' + H(er.message) + '</p><button class="btn" onclick="location.reload()">Coba lagi</button></div>'; }); },
   segarDiam: (function () { var t; return function () { clearTimeout(t); t = setTimeout(function () { Router.tampil(); }, 120); }; })(),
   muatUlang: function () { $('#isi').classList.add('mem'); this.tampil(); } };
 
@@ -381,8 +381,8 @@ function tombolGoogle() { if (!window.google || !google.accounts || !clientId) r
     T('auth.login', { idToken: r.credential }, { lengkap: true, sesudah: [['auth.boot', {}], ['dash.data', {}]] }).then(function (res) { Sesi.simpan(res.data.token); var b = res.sesudah && res.sesudah[0]; if (b && b.ok) { var d = res.sesudah[1]; if (d && d.ok) Data.c[Data.k('dash.data', {})] = { d: d.data, t: Date.now(), h: hash(d.data) }; mulaiApp(b.data); } else Q('auth.boot', {}).then(mulaiApp); }, function (er) { $('#lerr').textContent = er.message; }); } });
   google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'id', width: 280 }); }
 /* ---- Boot: F5 dengan sesi aktif = 0 menunggu (shell dari sessionStorage, verifikasi diam-diam) ---- */
-var deferred; window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; $('#pasang').hidden = false; });
-$('#pasang').onclick = function () { if (deferred) { deferred.prompt(); deferred = null; $('#pasang').hidden = true; } };
+var deferred; window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; $('#pasang').hidden = false; $('#pasang2').hidden = false; });
+['#pasang', '#pasang2'].forEach(function (s) { $(s).onclick = function () { if (deferred) { deferred.prompt(); deferred = null; $('#pasang').hidden = true; $('#pasang2').hidden = true; } }; });
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('./sw.js').catch(function () { }); });
 var mv = location.hash.match(/^#\/verifikasi\/([A-Za-z0-9]{20})$/); if (mv) { tampilVerif(mv[1]); return; }
 var lama = null; try { lama = JSON.parse(sessionStorage.getItem('boot') || 'null'); } catch (e) { }
